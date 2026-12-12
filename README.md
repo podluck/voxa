@@ -1,34 +1,29 @@
-# Voxa for Windows and macOS
+# Voxa for macOS
 
-**Hold a key. Speak. Let go.** Voxa transcribes your speech and pastes the result at your cursor. On a Mac with an Apple keyboard, the talk key is **Fn / Globe**.
+Hold **Fn / Globe**, speak, and release to paste your words into the active app. This edition of Voxa runs exclusively on macOS and supports Apple Silicon and Intel Macs.
 
-## Set up on Mac
+**[Mac setup guide](https://podluck.github.io/voxa/)** · **[Download for Apple Silicon](https://github.com/podluck/voxa/releases/latest/download/Voxa-macOS-arm64.zip)** · **[Download for Intel](https://github.com/podluck/voxa/releases/latest/download/Voxa-macOS-x64.zip)**
 
-1. Unzip the Mac build, move **Voxa.app** to **Applications**, and open it. Choose **arm64** for Apple Silicon or **x64** for Intel. Development builds are ad-hoc signed. If Gatekeeper asks you to review the app, use **System Settings → Privacy & Security → Open Anyway** after attempting to open it.
-2. In **System Settings → Keyboard**, set **Press Fn (🌐) key to** to **Do Nothing**. If Apple Dictation or another dictation app uses the same shortcut, change that shortcut.
-3. In **Voxa → Settings → Desktop access**, allow the **Microphone**. Enable **Accessibility** for Voxa so it can paste. If the **Fn key listener** still needs access, enable Voxa in **Input Monitoring**. Reopen Voxa if macOS asks. When running from source, macOS may list the app as **Electron**.
-4. In **Speech engine**, enter your own [Groq API key](https://console.groq.com/keys) or configure **Local Whisper** with your installed whisper.cpp command and model. The default local command looks for a model at `~/whisper/ggml-base.en.bin`. See the [whisper.cpp setup guide](https://github.com/ggml-org/whisper.cpp#quick-start).
-5. Click in a **TextEdit** document, hold **Fn**, speak a sentence, and release. **REC** appears in the menu bar while Voxa records. With hands-free enabled, double-tap Fn to record and tap once to finish.
+## Install and dictate
 
-To check the shortcut without transcribing, hold Fn in **Settings → Behaviour**. The Talk key field changes to **Fn pressed**. **Test paste in 3s** lets you check Accessibility separately. Closing the window keeps the app in the menu bar. Choose **Quit** there to stop it. Some external keyboards handle Fn entirely in firmware. On those keyboards, use the on-screen microphone to start and stop.
+1. Open **Apple menu → About This Mac**. Choose the Apple Silicon ZIP for an Apple chip, or the Intel ZIP for an Intel processor. Voxa requires macOS 11 or later.
+2. Unzip the download, move **Voxa.app** to **Applications**, and open it. These builds are ad-hoc signed. If macOS blocks launch, review the download source before using **Privacy & Security → Open Anyway**. [Apple’s instructions](https://support.apple.com/en-us/102445)
+3. In **System Settings → Keyboard**, set **Press Fn (Globe) key to** to **Do Nothing**. Change any other dictation shortcut assigned to Fn. On older macOS versions, look in **System Preferences**.
+4. In **Voxa → Settings → Desktop access**, allow **Microphone** for recording and **Accessibility** for paste. If the Fn listener needs access, enable Voxa in **Input Monitoring**. Reopen Voxa if macOS asks.
+5. Under **Speech engine**, enter your own [Groq API key](https://console.groq.com/keys) or choose **Local Whisper**. The default local command uses an installed `whisper-cli` and the model `~/whisper/ggml-base.en.bin`. You can edit the command and model path in Settings. [whisper.cpp installation](https://github.com/ggml-org/whisper.cpp#quick-start)
+6. Click in a TextEdit document, hold **Fn**, speak, and release. **REC** in the menu bar indicates recording. With hands-free enabled, double-tap Fn to record and tap once to finish.
 
-## Set up on Windows
+Test Fn without recording in **Settings → Behaviour**. The key field should show **Fn pressed** while held. Use **Test paste in 3s** to check Accessibility separately. On keyboards that handle Fn entirely in firmware, use Voxa’s on-screen microphone. Closing the window keeps the app available. Choose **Quit** from the menu bar icon to exit.
 
-1. Download **Voxa-Windows.zip** from the [Windows releases](../../releases/latest), unzip it, and open **Voxa.exe**.
-2. Enter your Groq key in Settings or configure your local Whisper command.
-3. Click the **Talk key** box, press the key or combo you want, and release. Hold it to talk and release to paste. Right-click the tray icon to quit.
+## Features and data
 
-## Features
+Styles, custom vocabulary, spoken snippets, microphone selection and dictation history are available in the app. With Groq selected, AI clean-up can format dictation, and Command Mode can rewrite selected text.
 
-Hold to talk · Hands-free · Auto clean-up · Backtrack · Smart lists · Voice commands · Command Mode · Styles · Dictionary · Snippets · Language selection · Mic picker · Usage bar
+Settings, the Groq key and history are saved in `~/.voxa`. Local Whisper writes the latest recording to `~/.voxa/rec.wav` and runs your configured command. Groq transcription sends audio to Groq. Groq clean-up and Command Mode also send the text being processed. The Fn listener handles key events locally.
 
-## Privacy
+## Develop and package
 
-Settings, the Groq key, audio files, and dictation history are stored in your local `~/.voxa` folder. Groq mode sends audio to Groq for transcription. When AI clean-up or Command Mode uses Groq it also sends the relevant text, including selected text for a rewrite. Local Whisper uses the command you configure. On Mac, the Fn listener processes keyboard events locally and reports only Fn transitions and cancellations to Voxa.
-
-## Develop locally or on GitHub
-
-Use Node.js 22.12 or later. On macOS, install the Xcode Command Line Tools with `xcode-select --install`.
+Use macOS, Node.js 22.12 or later and Xcode Command Line Tools (`xcode-select --install`).
 
 ```sh
 npm ci
@@ -36,6 +31,8 @@ npm test
 npm start
 ```
 
-`npm start` builds the native Fn listener on macOS. To package the app for the current Mac, run `npm run dist:mac`. Add `-- --x64` or `-- --arm64` to target the other architecture. On Windows, use `npm run dist`. Build output goes into `dist/`.
+Starting Voxa compiles the native Fn listener. Development permissions may be listed under **Electron** in System Settings. To build a ZIP for this Mac, run `npm run dist`. Use `npm run dist:mac -- --arm64 --x64` for both architectures. The ZIP files are written to `dist/`.
 
-To edit online, open the feature branch on GitHub and press **.** to launch the web editor. Commit to that branch. The **Build Voxa for macOS** workflow builds both Mac architectures on GitHub-hosted macOS runners. If Actions is disabled in your fork, enable it under **Actions**. Download the matching artifact from a successful run and unzip it to find the app archive. Testing the physical Fn key, microphone permissions and cross-app paste requires a Mac.
+You can edit [the fork online](https://github.dev/podluck/voxa). [GitHub Actions](https://github.com/podluck/voxa/actions/workflows/macos.yml) builds, tests and verifies the Mac archives. The public website is published from `main` → `docs/` with GitHub Pages. Its download buttons use the latest [GitHub Release](https://github.com/podluck/voxa/releases/latest). Include both `Voxa-macOS-arm64.zip` and `Voxa-macOS-x64.zip` when publishing a release.
+
+This macOS edition is maintained in [podluck/voxa](https://github.com/podluck/voxa) and derives from [the original Voxa project](https://github.com/bennettc1213/voxa).

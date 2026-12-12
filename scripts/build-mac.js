@@ -1,5 +1,5 @@
 // Stable Node-API keeps this module independent of Electron's V8 ABI.
-if (process.platform !== 'darwin') process.exit(0);
+if (process.platform !== 'darwin') throw new Error('Voxa builds on macOS.');
 const { execFileSync } = require('node:child_process');
 const { include_dir } = require('node-api-headers');
 const path = require('node:path');

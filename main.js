@@ -1,66 +1,89 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage } = require('electron');
-const path = require('path'), fs = require('fs'), os = require('os'), cp = require('child_process');
-if (!app.requestSingleInstanceLock()) { app.quit(); return; }
-let win, tray, quitting = false;
-const procs = new Map(); let pid = 0;
+const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage, Notification } = require('electron');
+const path = require('node:path');
+const os = require('node:os');
+const fs = require('node:fs/promises');
+const { exec } = require('node:child_process');
+const { promisify } = require('node:util');
+const execAsync = promisify(exec);
 
-function show() { if (!win) return; win.show(); win.focus(); }
+if (process.platform !== 'darwin' || !app.requestSingleInstanceLock()) { app.quit(); return; }
+
+const dataDir = path.join(os.homedir(), '.voxa');
+const settingsFile = path.join(dataDir, 'voxa-data.json');
+let win, tray, quitting = false;
+function show() { if (win) { win.show(); win.focus(); } }
 app.on('second-instance', show);
 app.on('activate', show);
+app.on('before-quit', () => { quitting = true; });
 
 app.whenReady().then(() => {
   win = new BrowserWindow({
-    width: 1040, height: 720, minWidth: 380, minHeight: 560, title: 'Voxa', autoHideMenuBar: true,
-    icon: path.join(__dirname, 'tray.png'),
-    webPreferences: { backgroundThrottling: process.platform !== 'darwin', preload: path.join(__dirname, 'preload.js'), contextIsolation: false, nodeIntegration: false, sandbox: false }
+    width: 1040, height: 720, minWidth: 380, minHeight: 560, title: 'Voxa',
+    webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: false }
   });
-  if (process.platform === 'darwin') {
-    Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
-  } else win.setMenu(null);
+  Menu.setApplicationMenu(Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }]));
   win.webContents.on('will-navigate', event => event.preventDefault());
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.on('close', event => { if (!quitting) { event.preventDefault(); win.hide(); } });
+  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'tray.png')).resize({ width: 18, height: 18 }));
+  tray.setToolTip('Voxa — hold Fn to dictate');
+  tray.setContextMenu(Menu.buildFromTemplate([{ label: 'Open Voxa', click: show }, { role: 'quit' }]));
+  require('./mac/main')(win, tray);
   win.loadFile(path.join(__dirname, 'index.html'));
-  win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
-  tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'tray.png')));
-  tray.setToolTip('Voxa — hold your talk key to dictate');
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Open Voxa', click: show },
-    { label: 'Quit', click: () => { quitting = true; app.quit(); } }
-  ]));
-  if (process.platform === 'darwin') {
-    tray.setImage(nativeImage.createFromPath(path.join(__dirname, 'tray.png')).resize({ width: 18, height: 18 }));
-    require('./mac/main')(win, tray);
-  } else tray.on('click', show);
 });
 
-app.on('before-quit', () => { quitting = true; for (const p of procs.values()) { try { p.kill(); } catch {} } });
-app.on('window-all-closed', () => {});
-
-const norm = p => p.replace(/^~/, os.homedir());
-ipcMain.handle('fs.readFile', async (_, p, enc) => { const b = await fs.promises.readFile(norm(p)); return enc ? b.toString('utf8') : new Uint8Array(b); });
-ipcMain.handle('fs.writeFile', async (_, p, d, enc) => { await fs.promises.writeFile(norm(p), typeof d === 'string' ? d : Buffer.from(d), enc || undefined); return true; });
-ipcMain.handle('fs.stat', async (_, p) => { const s = await fs.promises.stat(norm(p)); return { size: s.size, mtimeMs: s.mtimeMs }; });
-ipcMain.handle('fs.mkdir', async (_, p, o) => { await fs.promises.mkdir(norm(p), o); return true; });
-ipcMain.handle('fs.rm', async (_, p, o) => { await fs.promises.rm(norm(p), { force: true, ...(o || {}) }); return true; });
-ipcMain.handle('os.platform', () => process.platform === 'win32' ? 'win32' : process.platform);
-ipcMain.handle('os.homedir', () => os.homedir());
-ipcMain.handle('shell.openPath', async (_, p) => { const r = await shell.openPath(norm(p)); if (r) throw new Error(r); return true; });
-ipcMain.handle('win.show', () => { show(); return true; });
-ipcMain.handle('exec', (_, cmd, o) => new Promise(res => {
-  cp.exec(cmd, { timeout: (o && o.timeout) || 60000, windowsHide: true, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
-    res({ stdout: stdout || '', stderr: stderr || '', code: err ? (typeof err.code === 'number' ? err.code : 1) : 0 });
+ipcMain.handle('data.load', async () => {
+  await fs.mkdir(dataDir, { recursive: true, mode: 0o700 });
+  try { return await fs.readFile(settingsFile, 'utf8'); }
+  catch (error) { if (error.code !== 'ENOENT') throw error; return null; }
+});
+let saving = Promise.resolve();
+ipcMain.handle('data.save', (_, json) => {
+  // Serialize saves so a slower write cannot replace a newer snapshot.
+  const next = saving.then(async () => {
+    await fs.writeFile(settingsFile + '.tmp', json, { mode: 0o600 });
+    await fs.rename(settingsFile + '.tmp', settingsFile);
   });
-}));
-ipcMain.handle('spawn', (e, cmd, args) => {
-  const id = ++pid, wc = e.sender;
-  const p = cp.spawn(cmd, args || [], { windowsHide: true });
-  procs.set(id, p);
-  const send = (ch, v) => { if (!wc.isDestroyed()) wc.send('proc', id, ch, v); };
-  p.stdout.setEncoding('utf8'); p.stderr.setEncoding('utf8');
-  p.stdout.on('data', c => send('stdout', c)); p.stderr.on('data', c => send('stderr', c));
-  p.on('error', er => send('error', er.message));
-  p.on('exit', c => { procs.delete(id); send('exit', c); });
-  return id;
+  saving = next.catch(() => {});
+  return next;
 });
-ipcMain.handle('proc.write', (_, id, d) => { const p = procs.get(id); if (p && p.stdin.writable) p.stdin.write(d); return true; });
-ipcMain.handle('proc.kill', (_, id) => { const p = procs.get(id); if (p) { try { p.kill(); } catch {} } return true; });
+ipcMain.handle('data.open', () => shell.openPath(dataDir));
+ipcMain.on('dictation.notify', (_, count) => {
+  if (Notification.isSupported()) new Notification({ title: 'Voxa', body: 'Pasted ' + count + ' words' }).show();
+});
+
+async function groq(endpoint, key, body, timeout, headers = {}) {
+  const response = await fetch('https://api.groq.com/openai/v1/' + endpoint, {
+    method: 'POST', headers: { Authorization: 'Bearer ' + key, ...headers }, body,
+    signal: AbortSignal.timeout(timeout)
+  });
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.error?.message || 'Groq returned HTTP ' + response.status);
+  }
+  return response;
+}
+ipcMain.handle('speech.groq', async (_, bytes, key, lang, prompt) => {
+  const body = new FormData();
+  body.set('file', new Blob([bytes], { type: 'audio/wav' }), 'dictation.wav');
+  body.set('model', 'whisper-large-v3-turbo');
+  body.set('response_format', 'text');
+  if (lang !== 'auto') body.set('language', lang);
+  if (prompt) body.set('prompt', prompt);
+  return (await (await groq('audio/transcriptions', key, body, 60000)).text()).trim();
+});
+ipcMain.handle('speech.polish', async (_, key, model, prompt) => {
+  const body = JSON.stringify({ model, temperature: 0.2, reasoning_effort: 'low', max_completion_tokens: 2000, messages: [{ role: 'user', content: prompt }] });
+  const result = await (await groq('chat/completions', key, body, 25000, { 'Content-Type': 'application/json' })).json();
+  const content = result.choices?.[0]?.message?.content;
+  if (!content) throw new Error('Empty reply from Groq');
+  return content.trim();
+});
+ipcMain.handle('speech.local', async (_, bytes, command) => {
+  const recording = path.join(dataDir, 'rec.wav');
+  await fs.writeFile(recording, Buffer.from(bytes), { mode: 0o600 });
+  const quoted = "'" + recording.replaceAll("'", "'\\''") + "'";
+  const configured = command.replace(/"\{file\}"|'\{file\}'|\{file\}/g, () => quoted);
+  const { stdout } = await execAsync(configured, { timeout: 180000, maxBuffer: 8 * 1024 * 1024 });
+  return stdout.replace(/\[[\d:.\s\->]+\]/g, '').replace(/\s+/g, ' ').trim();
+});

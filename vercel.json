@@ -1,8 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": {
-    "deploymentEnabled": {
-      "feature/macos-fn-dictation": false
-    }
-  }
+  "git": { "deploymentEnabled": false }
 }
