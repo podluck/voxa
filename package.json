@@ -1,7 +1,7 @@
 {
   "name": "voxa",
   "productName": "Voxa",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Hold Fn to dictate on macOS.",
   "main": "main.js",
   "author": "Voxa",
@@ -22,8 +22,7 @@
       "tray.png",
       "package.json",
       "mac/main.js",
-      "mac/fn-gesture.js",
-      "docs/fonts/**"
+      "mac/fn-gesture.js"
     ],
     "directories": {
       "buildResources": "build",

@@ -6,21 +6,18 @@
 <title>Voxa Dictation</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-src 'none'; base-uri 'none'">
 <style>
-@font-face{font-family:"Space Grotesk";src:url("docs/fonts/space-grotesk.ttf") format("truetype");font-weight:300 700;font-display:swap}
-/* VOICE: calm, exact desktop utility — a tool that disappears into your workflow.
-   IDEA: a studio talkback console: one big push-to-talk key, a level meter, a log tape.
-   PICTURE: the yellow talk key with a live waveform strip across the console.
-   COLOUR and TYPE: white, black ink, concrete planes, safety yellow only on the talk key; Space Grotesk.
-   LAYOUT: sidebar of sections, console on top of Home, stats ruled in one row, log below. */
 :root{color-scheme:dark;--bg:#0b0a0b;--ink:#f7f2f5;--mute:#a899a2;--plane:#151115;--line:#2e2230;--y:#ff2e93;--red:#ff7aa8;--card:#181318}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Space Grotesk",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance;font-weight:600}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2{margin:0;text-wrap:balance}
+h1{font-weight:300;line-height:1.15;letter-spacing:-.02em}
+h2{font-weight:500;line-height:1.25;letter-spacing:-.015em}
+b,strong{font-weight:500}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-input,select,textarea{font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;width:100%}
+input,select,textarea{font-size:16px;font-weight:400;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 12px;width:100%}
 .mute{color:var(--mute)}.small{font-size:14px}
 input[type=checkbox]{accent-color:#ff2e93}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -31,11 +28,11 @@ input[type=checkbox]{accent-color:#ff2e93}
 .app{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:100vh}
 .side{background:var(--plane);padding:22px 14px;display:flex;flex-direction:column;gap:4px;app-region:drag}
 .side *{app-region:no-drag}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;padding:4px 10px 18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:500;font-size:20px;letter-spacing:-.025em;padding:4px 10px 18px}
 .brand i{width:26px;height:26px;border-radius:8px;background:var(--y);display:grid;place-items:center}
 .brand i::after{content:"";width:10px;height:10px;border-radius:50%;background:#0b0a0b}
-.nav button{display:block;width:100%;text-align:left;border:0;background:none;font-weight:500}
-.nav button[aria-current=true]{background:#2b1424;color:var(--y);font-weight:600}
+.nav button{display:block;width:100%;text-align:left;border:0;background:none}
+.nav button[aria-current=true]{background:#2b1424;color:var(--y);font-weight:500}
 .side .foot{margin-top:auto;padding:10px;font-size:13px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mute);margin-right:6px}
 .dot.on{background:#ff2e93;box-shadow:0 0 8px #ff2e93}
@@ -44,7 +41,7 @@ main{padding:clamp(20px,3vw,40px);max-width:1040px;width:100%}
 .banner{border:1px solid var(--ink);border-radius:12px;padding:14px 16px;margin-bottom:20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .banner p{margin:0;flex:1 1 260px}
 .banner button{background:var(--y);color:#fff;border-color:var(--y)}
-@media(max-width:720px){.app{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto;padding:10px;gap:2px;align-items:center}.brand{padding:0 10px 0 4px;font-size:17px}.nav{display:flex}.nav button{white-space:nowrap;width:auto}.side .foot{display:none}}
+@media(max-width:720px){.app{grid-template-columns:1fr}.side{flex-direction:row;overflow-x:auto;padding:10px;gap:2px;align-items:center}.brand{flex:none;padding:0 10px 0 4px;font-size:17px}.nav{display:flex;overflow-x:auto}.nav button{flex:none;white-space:nowrap;width:auto}.side .foot{display:none}}
 </style>
 <div class="app">
 <aside class="side">
@@ -72,7 +69,7 @@ main{padding:clamp(20px,3vw,40px);max-width:1040px;width:100%}
 .talk.busy{opacity:.7}
 @keyframes pulse{50%{box-shadow:0 0 0 18px rgba(255,46,147,.12)}}
 .cons-r{display:grid;gap:14px}
-.state{font-size:clamp(24px,3vw,34px);font-weight:600;line-height:1.1}
+.state{font-size:clamp(24px,3vw,34px)}
 .wave{height:64px;position:relative}.wave canvas{position:absolute;inset:0;width:100%;height:100%}
 .live{min-height:48px;color:#e0cfd9;font-size:17px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -87,10 +84,11 @@ main{padding:clamp(20px,3vw,40px);max-width:1040px;width:100%}
 .usage small{color:var(--mute);font-size:12px}
 .ustats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:6px 0}
 .ustats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.ustats b{display:block;font-size:22px;font-weight:600}.ustats span{font-size:13px;color:var(--mute)}
+.ustats b,.stats b,.ur em{font-variant-numeric:tabular-nums}
+.ustats b{display:block;font-size:22px;font-weight:400;letter-spacing:-.02em}.ustats span{font-size:13px;color:var(--mute)}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--y);border-bottom:1px solid var(--line);margin:26px 0}
 .stats div{padding:14px 12px 14px 0}
-.stats b{display:block;font-size:clamp(24px,3vw,32px);font-weight:600;white-space:nowrap}
+.stats b{display:block;font-size:clamp(24px,3vw,32px);font-weight:300;letter-spacing:-.025em;white-space:nowrap}
 .stats span{font-size:13px;color:var(--mute)}
 @media(max-width:600px){.console{grid-template-columns:1fr;justify-items:center;text-align:center}.cons-r{width:100%}.chips{justify-content:center}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -98,7 +96,7 @@ main{padding:clamp(20px,3vw,40px);max-width:1040px;width:100%}
   <div class="console">
     <button class="talk" id="talk" aria-label="Start dictation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <div class="cons-r">
-      <div class="state" id="state">Ready to listen</div>
+      <h1 class="state" id="state">Ready to listen</h1>
       <div class="wave"><canvas id="wave"></canvas></div>
       <div class="live" id="live">Hold Fn, speak, then release to paste at your cursor.</div>
       <div class="chips" id="chips"></div>
@@ -135,24 +133,24 @@ main{padding:clamp(20px,3vw,40px);max-width:1040px;width:100%}
   <style>
   .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;margin-top:6px}
   .fc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
-  .fc h3{font-size:18px;margin-bottom:6px}.fc h3 b{color:var(--y);margin-right:6px}
+  .fc h2{font-size:18px;margin-bottom:6px}.fc h2 b{color:var(--y);margin-right:6px}
   .fc p{margin:0 0 8px;color:var(--mute);font-size:15px}
   .fc .try{font-size:14px;border-left:3px solid var(--y);padding:2px 0 2px 10px;color:var(--ink)}
   </style>
   <div class="fgrid">
-    <div class="fc"><h3><b>01</b>Hold to talk</h3><p>Hold your talk key, speak, let go. The text pastes wherever your cursor is blinking, in any app.</p><div class="try" id="talkKeyExample">Hold Fn / Globe on your Mac keyboard.</div></div>
-    <div class="fc"><h3><b>02</b>Hands-free</h3><p>For long dictation: double-tap the talk key to lock recording on. Tap it once more to stop.</p><div class="try">Tap, tap, talk as long as you want, tap.</div></div>
-    <div class="fc"><h3><b>03</b>Auto clean-up</h3><p>Removes ums and false starts, adds punctuation and capital letters.</p><div class="try">"um so like send it tomorrow" becomes "Send it tomorrow."</div></div>
-    <div class="fc"><h3><b>04</b>Backtrack</h3><p>Change your mind mid-sentence. Voxa keeps only the correction.</p><div class="try">"Coffee at 2, actually 3" becomes "Coffee at 3."</div></div>
-    <div class="fc"><h3><b>05</b>Smart lists</h3><p>Say numbers or "first, second" and Voxa writes a numbered list.</p><div class="try">"one eggs two milk three bread" becomes a 3-line list.</div></div>
-    <div class="fc"><h3><b>06</b>Voice commands</h3><p>Say "new line" or "new paragraph" for breaks. End with "press enter" to hit Enter after pasting.</p><div class="try">"Sounds good new line thanks press enter"</div></div>
-    <div class="fc"><h3><b>07</b>Command Mode</h3><p>Select text in any app, hold your key and say "Hey Voxa" plus an instruction. Voxa rewrites the selection. With nothing selected, it writes new text.</p><div class="try">"Hey Voxa, make this more formal"</div></div>
-    <div class="fc"><h3><b>08</b>Styles</h3><p>Pick how Voxa writes: Clean, Email, Chat, AI prompt, Notes, or your own Custom style.</p><div class="try">Open the Style tab and click one.</div></div>
-    <div class="fc"><h3><b>09</b>Dictionary</h3><p>Teach Voxa names, brands and jargon so they are always spelled right.</p><div class="try">"n eight n" becomes "n8n"</div></div>
-    <div class="fc"><h3><b>10</b>Snippets</h3><p>Say a short phrase and Voxa pastes the full text, like a link or an intro.</p><div class="try">"my booking link" pastes your whole link.</div></div>
-    <div class="fc"><h3><b>11</b>Any language</h3><p>Choose a language or set Auto-detect, and Voxa follows what you speak.</p><div class="try">Settings, Language.</div></div>
-    <div class="fc"><h3><b>12</b>Pick your mic</h3><p>Choose which microphone Voxa listens to, like a headset or a desk mic.</p><div class="try">Settings, Microphone.</div></div>
-    <div class="fc"><h3><b>13</b>Usage bar</h3><p>See how much of your free Groq audio limit you used this hour and today, and when it frees up.</p><div class="try">On the Home screen.</div></div>
+    <div class="fc"><h2><b>01</b>Hold to talk</h2><p>Hold your talk key, speak, let go. The text pastes wherever your cursor is blinking, in any app.</p><div class="try" id="talkKeyExample">Hold Fn / Globe on your Mac keyboard.</div></div>
+    <div class="fc"><h2><b>02</b>Hands-free</h2><p>For long dictation: double-tap the talk key to lock recording on. Tap it once more to stop.</p><div class="try">Tap, tap, talk as long as you want, tap.</div></div>
+    <div class="fc"><h2><b>03</b>Auto clean-up</h2><p>Removes ums and false starts, adds punctuation and capital letters.</p><div class="try">"um so like send it tomorrow" becomes "Send it tomorrow."</div></div>
+    <div class="fc"><h2><b>04</b>Backtrack</h2><p>Change your mind mid-sentence. Voxa keeps only the correction.</p><div class="try">"Coffee at 2, actually 3" becomes "Coffee at 3."</div></div>
+    <div class="fc"><h2><b>05</b>Smart lists</h2><p>Say numbers or "first, second" and Voxa writes a numbered list.</p><div class="try">"one eggs two milk three bread" becomes a 3-line list.</div></div>
+    <div class="fc"><h2><b>06</b>Voice commands</h2><p>Say "new line" or "new paragraph" for breaks. End with "press enter" to hit Enter after pasting.</p><div class="try">"Sounds good new line thanks press enter"</div></div>
+    <div class="fc"><h2><b>07</b>Command Mode</h2><p>Select text in any app, hold your key and say "Hey Voxa" plus an instruction. Voxa rewrites the selection. With nothing selected, it writes new text.</p><div class="try">"Hey Voxa, make this more formal"</div></div>
+    <div class="fc"><h2><b>08</b>Styles</h2><p>Pick how Voxa writes: Clean, Email, Chat, AI prompt, Notes, or your own Custom style.</p><div class="try">Open the Style tab and click one.</div></div>
+    <div class="fc"><h2><b>09</b>Dictionary</h2><p>Teach Voxa names, brands and jargon so they are always spelled right.</p><div class="try">"n eight n" becomes "n8n"</div></div>
+    <div class="fc"><h2><b>10</b>Snippets</h2><p>Say a short phrase and Voxa pastes the full text, like a link or an intro.</p><div class="try">"my booking link" pastes your whole link.</div></div>
+    <div class="fc"><h2><b>11</b>Any language</h2><p>Choose a language or set Auto-detect, and Voxa follows what you speak.</p><div class="try">Settings, Language.</div></div>
+    <div class="fc"><h2><b>12</b>Pick your mic</h2><p>Choose which microphone Voxa listens to, like a headset or a desk mic.</p><div class="try">Settings, Microphone.</div></div>
+    <div class="fc"><h2><b>13</b>Usage bar</h2><p>See how much of your free Groq audio limit you used this hour and today, and when it frees up.</p><div class="try">On the Home screen.</div></div>
   </div>
 </section>
 
@@ -200,14 +198,13 @@ label.f small{font-weight:400;color:var(--mute);font-size:14px}
 <style>
 .set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px}
 .set h2{font-size:18px;grid-column:1/-1;margin:26px 0 4px;padding-top:18px;border-top:1px solid var(--line)}
-.tog{display:flex;gap:10px;align-items:center;margin:14px 0;font-weight:500}
+.tog{display:flex;gap:10px;align-items:center;margin:14px 0}
 .tog input{width:20px;height:20px}
 .perm{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
 .mac-access{display:grid;grid-column:1/-1}
 .mac-access div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 .mac-access small{color:var(--mute)}
 .mac-access>small{margin-top:8px}
-#macKey{font-weight:600}
 .perm span{font-size:14px;padding:6px 10px;border-radius:99px;background:var(--plane)}
 .btnrow{display:flex;gap:8px;flex-wrap:wrap;grid-column:1/-1;margin-top:10px}
 code{font-size:13px;background:var(--plane);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
