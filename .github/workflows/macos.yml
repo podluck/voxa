@@ -1,20 +1,25 @@
 name: Build Voxa for macOS
 
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Hosted Mac to build both archives
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-26
 
 permissions:
   contents: read
 
 jobs:
   mac:
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      matrix:
-        include:
-          - arch: arm64
-            runner: macos-15
-          - arch: x64
-            runner: macos-15-intel
+    name: Build and verify both Mac architectures
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,13 +32,26 @@ jobs:
         run: |
           xcrun clang -Wall -Werror test/fn-key.c -framework ApplicationServices -framework Carbon -o "$RUNNER_TEMP/test-fn"
           "$RUNNER_TEMP/test-fn"
-      - run: npm run dist:mac -- --${{ matrix.arch }}
-      - name: Verify the archived app
+      - run: npm run dist:mac -- --arm64 --x64
+      - name: Verify both archived apps
         run: |
-          ditto -x -k "dist/Voxa-macOS-${{ matrix.arch }}.zip" "$RUNNER_TEMP/voxa"
-          codesign --verify --deep --strict "$RUNNER_TEMP/voxa/Voxa.app"
+          for arch in arm64 x64; do
+            cpu="$arch"
+            if [[ "$arch" == x64 ]]; then cpu=x86_64; fi
+            destination="$RUNNER_TEMP/voxa-$arch"
+            ditto -x -k "dist/Voxa-macOS-$arch.zip" "$destination"
+            app="$destination/Voxa.app"
+            codesign --verify --deep --strict "$app"
+            test "$(lipo -archs "$app/Contents/MacOS/Voxa")" = "$cpu"
+            lipo "$app/Contents/Resources/fn-input.node" -verify_arch "$cpu"
+          done
       - uses: actions/upload-artifact@v4
         with:
-          name: Voxa-macOS-${{ matrix.arch }}
-          path: dist/Voxa-macOS-${{ matrix.arch }}.zip
+          name: Voxa-macOS-arm64
+          path: dist/Voxa-macOS-arm64.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Voxa-macOS-x64
+          path: dist/Voxa-macOS-x64.zip
           if-no-files-found: error
